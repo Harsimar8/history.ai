@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indian History AI | RAG Expert</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Poppins:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #1e3a8a; /* Deep Royal Blue */
+            --accent-color: #d4af37;  /* Metallic Gold */
+            --bg-color: #f8fafc;
+            --sidebar-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --user-msg-bg: #2563eb;
+            --bot-msg-bg: #ffffff;
+        }
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: var(--bg-color); 
+            margin: 0; 
+            display: flex; 
+            height: 100vh; 
+            color: var(--text-main);
+        }
+        /* --- SIDEBAR STYLE --- */
+        .sidebar { 
+            width: 320px; 
+            background: var(--sidebar-bg); 
+            border-right: 1px solid #e2e8f0; 
+            display: flex; 
+            flex-direction: column; 
+            padding: 25px; 
+            box-shadow: 2px 0 10px rgba(0,0,0,0.03);
+        }
+        .sidebar h2 { 
+            font-family: 'Poppins', sans-serif;
+            color: var(--primary-color); 
+            font-size: 1.3rem; 
+            margin-bottom: 20px; 
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .sidebar h2::after {
+            content: '';
+            flex: 1;
+            height: 2px;
+            background: var(--accent-color);
+            margin-left: 10px;
+        }
+        #reference-box { 
+            flex: 1; 
+            overflow-y: auto; 
+            font-size: 0.9rem; 
+            color: var(--text-muted); 
+        }
+        .ref-card { 
+            background: #f1f5f9; 
+            border-left: 4px solid var(--accent-color); 
+            padding: 12px; 
+            margin-bottom: 15px; 
+            border-radius: 6px; 
+            font-style: italic;
+            animation: fadeIn 0.5s ease;
+        }
+        /* --- MAIN CHAT AREA --- */
+        .main-chat { 
+            flex: 1; 
+            display: flex; 
+            flex-direction: column; 
+            background: var(--bg-color);
+        }
+        .header { 
+            background: var(--primary-color); 
+            color: white; 
+            padding: 20px 40px; 
+            text-align: left; 
+            font-family: 'Poppins', sans-serif;
+            font-size: 22px; 
+            font-weight: 700; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .status-badge {
+            font-size: 12px;
+            background: #cbd5e1;
+            color: #475569;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        #chat-box { 
+            flex: 1; 
+            overflow-y: auto; 
+            padding: 40px; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 20px; 
+        }
+        .msg { 
+            padding: 14px 20px; 
+            border-radius: 18px; 
+            max-width: 75%; 
+            line-height: 1.6; 
+            font-size: 1rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            animation: slideIn 0.3s ease;
+        }
+        .user { 
+            background: var(--user-msg-bg); 
+            color: white; 
+            align-self: flex-end; 
+            border-bottom-right-radius: 4px; 
+        }
+        .bot { 
+            background: var(--bot-msg-bg); 
+            color: var(--text-main); 
+            align-self: flex-start; 
+            border-bottom-left-radius: 4px; 
+            border: 1px solid #e2e8f0;
+        }
+        /* --- INPUT AREA --- */
+        .input-area { 
+            background: white; 
+            padding: 25px 40px; 
+            display: flex; 
+            gap: 15px; 
+            border-top: 1px solid #e2e8f0;
+            align-items: center;
+        }
+        input[type="text"] { 
+            flex: 1; 
+            padding: 15px 20px; 
+            border: 2px solid #e2e8f0; 
+            border-radius: 30px; 
+            outline: none; 
+            font-size: 1rem; 
+            transition: 0.3s;
+        }
+        input[type="text"]:focus { 
+            border-color: var(--primary-color); 
+            box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.1);
+        }
+        button { 
+            background: var(--primary-color); 
+            color: white; 
+            border: none; 
+            padding: 15px 30px; 
+            border-radius: 30px; 
+            cursor: pointer; 
+            font-weight: 600; 
+            transition: 0.3s;
+            font-family: 'Poppins', sans-serif;
+        }
+        button:hover { 
+            background: #152a6b; 
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h2>📜 Source Docs</h2>
+        <div id="upload-panel" style="margin-bottom: 20px;">
+            <form id="upload-form" onsubmit="event.preventDefault(); uploadPdf();">
+                <input type="file" id="pdf-file" name="pdf" accept="application/pdf" style="width:100%; padding: 10px; border-radius: 8px; border:1px solid #cbd5e1; margin-bottom:10px; box-sizing: border-box;" />
+                <button type="button" onclick="uploadPdf()" style="width: 100%; padding: 10px; border-radius: 8px;">Upload PDF</button>
+            </form>
+            <p id="upload-status" style="font-size:0.88rem; color:#334155; margin-top: 12px;">Upload a PDF to activate the knowledge base.</p>
+            <p id="gemini-status" style="font-size:0.88rem; color:#4f46e5; margin-top: 8px;">🤖 Gemini: Checking...</p>
+            <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
+                <button type="button" onclick="testGemini()" style="background:#4f46e5; color:white; border:none; padding:8px 12px; border-radius:6px; cursor:pointer; font-size: 0.85rem;">Test Gemini</button>
+                <span id="gemini-ping" style="font-size:0.88rem; color:#374151;"></span>
+            </div>
+        </div>
+        <div id="reference-box">
+            <p style="color:#94a3b8; text-align:center; font-size: 0.85rem;">The AI's evidence from the PDF will appear here.</p>
+        </div>
+    </div>
+    <div class="main-chat">
+        <div class="header">
+            <span>🏛️ Indian History AI</span>
+            <span class="status-badge" id="app-status">NOT READY</span>
+        </div>
+        
+        <div id="chat-box">
+            <div class="msg bot">Greetings! I have analyzed the Indian History documents. What would you like to discover today?</div>
+        </div>
+        <div class="input-area">
+            <input type="text" id="user-input" placeholder="Search for a historical event, date, or person..." onkeypress="handleKeyPress(event)">
+            <button onclick="sendMessage()">Ask AI</button>
+        </div>
+    </div>
+
+    <script>
+        let vectorReady = false;
+        let geminiEnabled = false;
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') sendMessage();
+        }
+
+        function setAppStatus(text, active = false) {
+            const badge = document.getElementById('app-status');
+            badge.textContent = text;
+            badge.style.background = active ? '#d4af37' : '#cbd5e1';
+            badge.style.color = active ? '#1e3a8a' : '#475569';
+        }
+
+        async function updateStatus() {
+            try {
+                const response = await fetch('/status');
+                const data = await response.json();
+                vectorReady = data.ready;
+                geminiEnabled = data.gemini_enabled;
+                
+                // Construct the complete status string accurately
+                const geminiIcon = geminiEnabled ? ' ✨' : '';
+                const statusText = (vectorReady ? 'READY' : 'NOT READY') + geminiIcon;
+                setAppStatus(statusText, vectorReady);
+                
+                document.getElementById('upload-status').textContent = data.message;
+                
+                // FEATURE: Update reference panel if index is loaded from memory
+                if (vectorReady && data.filename) {
+                    const refBox = document.getElementById('reference-box');
+                    refBox.innerHTML = `
+                        <div style="color:#64748b; text-align:center; font-size: 0.85rem; background: #f1f5f9; padding: 10px; border-radius: 6px; border: 1px dashed #cbd5e1;">
+                            Active Database Document:<br><strong style="color: var(--primary-color);">${data.filename}</strong>
+                        </div>`;
+                }
+
+                const geminiStatusEl = document.getElementById('gemini-status');
+                if (geminiEnabled) {
+                    geminiStatusEl.textContent = '✨ Gemini AI: Active (answers will be refined)';
+                    geminiStatusEl.style.color = '#059669';
+                } else {
+                    geminiStatusEl.textContent = '🤖 Gemini AI: Not configured (raw document answers only)';
+                    geminiStatusEl.style.color = '#ea580c';
+                }
+            } catch (error) {
+                document.getElementById('upload-status').textContent = 'Could not get status from the server.';
+            }
+        }
+
+        async function testGemini() {
+            const pingEl = document.getElementById('gemini-ping');
+            pingEl.textContent = 'Testing...';
+            try {
+                const res = await fetch('/ping_gemini');
+                const data = await res.json();
+                if (data.success) {
+                    pingEl.textContent = `OK — model responded: "${data.response}"`;
+                    pingEl.style.color = '#059669';
+                    await updateStatus();
+                } else {
+                    pingEl.textContent = `Failed: ${data.error || 'no response'}`;
+                    pingEl.style.color = '#dc2626';
+                }
+            } catch (err) {
+                pingEl.textContent = `Error: ${err.message}`;
+                pingEl.style.color = '#dc2626';
+            }
+        }
+
+        async function uploadPdf() {
+            const fileInput = document.getElementById('pdf-file');
+            const statusText = document.getElementById('upload-status');
+            const file = fileInput.files[0];
+
+            if (!file) {
+                statusText.textContent = 'Please select a PDF file first.';
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('pdf', file);
+            statusText.textContent = 'Uploading PDF...';
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                if (data.success) {
+                    statusText.textContent = data.message;
+                    await updateStatus(); // This will auto-handle status strings & filename boxes cleanly
+                    
+                    const geminiTag = geminiEnabled ? ' ✨ (Gemini refinement enabled)' : '';
+                    document.getElementById('chat-box').innerHTML += `<div class="msg bot">PDF uploaded successfully. You can now ask questions.${geminiTag}</div>`;
+                } else {
+                    statusText.textContent = data.error || 'Upload failed.';
+                }
+            } catch (error) {
+                statusText.textContent = 'Upload failed. Check your connection and backend.';
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('user-input');
+            const chatBox = document.getElementById('chat-box');
+            const refBox = document.getElementById('reference-box');
+
+            if (!input.value.trim()) return;
+            if (!vectorReady) {
+                chatBox.innerHTML += `<div class="msg bot" style="color:red;">Please upload a PDF first.</div>`;
+                return;
+            }
+
+            const userText = input.value;
+            chatBox.innerHTML += `<div class="msg user">${userText}</div>`;
+            input.value = '';
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            try {
+                const response = await fetch('/ask', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({message: userText})
+                });
+                const data = await response.json();
+                if (data.answer) {
+                    const geminiTag = data.gemini_used ? ' <span style="background:#4f46e5; color:white; padding:2px 8px; border-radius:4px; font-size:0.8rem; margin-left:10px;">✨ Gemini Refined</span>' : '';
+                    chatBox.innerHTML += `<div class="msg bot">${data.answer}${geminiTag}</div>`;
+                    
+                    const evidenceText = data.evidence || 'No document evidence available.';
+                    refBox.innerHTML = `<div class="ref-card"><strong>Document Evidence:</strong><br>${evidenceText.replace(/\n/g, '<br>')}</div>`;
+                } else {
+                    chatBox.innerHTML += `<div class="msg bot" style="color:red;">Error: No answer returned.</div>`;
+                }
+            } catch (error) {
+                chatBox.innerHTML += `<div class="msg bot" style="color:red;">Connection failed. Please ensure app.py is running.</div>`;
+            }
+
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // Boot system validation check sequence
+        updateStatus();
+    </script>
+</body>
+</html>
